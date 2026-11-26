@@ -292,7 +292,8 @@ public class ViagemService {
         dto.setFimUfCodigo(viagem.getFimUfCodigo());
         dto.setValorFrete(viagem.getValorFrete());
         dto.setComissao(viagem.getComissao());
-        BigDecimal valorComissao = viagem.getValorComissaoManual() != null
+        boolean cancelada = "CANCELADA".equalsIgnoreCase(viagem.getStatus());
+        BigDecimal valorComissao = cancelada ? BigDecimal.ZERO : viagem.getValorComissaoManual() != null
                 ? viagem.getValorComissaoManual()
                 : viagem.getValorFrete().multiply(viagem.getComissao() == null ? new BigDecimal("15") : viagem.getComissao())
                     .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
@@ -302,10 +303,10 @@ public class ViagemService {
         BigDecimal valorAdiantamento = totals.initial();
         dto.setPercentualAdiantamento(percentualAdiantamento);
         dto.setValorAdiantamento(valorAdiantamento);
-        dto.setValorSaldo(viagem.getValorFrete().subtract(valorAdiantamento).max(BigDecimal.ZERO));
+        dto.setValorSaldo(cancelada ? BigDecimal.ZERO : viagem.getValorFrete().subtract(valorAdiantamento).max(BigDecimal.ZERO));
         BigDecimal valorRecebido = totals.received();
         dto.setValorRecebido(valorRecebido);
-        dto.setSaldoPendente(viagem.getValorFrete().subtract(valorRecebido).max(BigDecimal.ZERO));
+        dto.setSaldoPendente(cancelada ? BigDecimal.ZERO : viagem.getValorFrete().subtract(valorRecebido).max(BigDecimal.ZERO));
         dto.setDataInicio(viagem.getDataInicio());
         dto.setDataFim(viagem.getDataFim());
         dto.setStatus(viagem.getStatus());
