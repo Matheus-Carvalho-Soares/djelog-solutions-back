@@ -67,7 +67,6 @@ public interface ViagemRepository extends JpaRepository<Viagem, UUID> {
               and (:filtraProfissionais = false or p.id in :profissionalIds)
               and (:filtraEmpresas = false or e.id in :empresaIds)
               and (:filtraStatus = false or v.status in :status)
-              and upper(v.status) <> 'CANCELADA'
             order by v.dataInicio asc
             """)
     List<Viagem> findByPeriodoSobrepostoAndFiltros(

@@ -202,17 +202,23 @@ public class RelatorioService {
             Viagem viagem,
             Map<UUID, List<DespesaDTO>> despesasPorViagem
     ) {
-        BigDecimal valorFrete = defaultZero(viagem.getValorFrete());
+        boolean cancelada = isCancelled(viagem);
+        BigDecimal valorFrete = cancelada ? BigDecimal.ZERO : defaultZero(viagem.getValorFrete());
         BigDecimal receitaTotal = valorFrete;
         List<DespesaDTO> despesas = despesasPorViagem.getOrDefault(viagem.getId(), List.of());
         List<DespesaDTO> despesasComissao = despesas.stream().filter(this::isComissao).toList();
         boolean temComissaoExplicita = !despesasComissao.isEmpty();
-        BigDecimal comissaoCalculada = temComissaoExplicita
-                ? sumExpenses(despesasComissao)
-                : viagem.getValorComissaoManual() != null
-                    ? viagem.getValorComissaoManual()
-                    : valorFrete.multiply(viagem.getComissao() == null ? new BigDecimal("15.00") : viagem.getComissao())
-                        .divide(CEM, 2, RoundingMode.HALF_UP);
+        BigDecimal comissaoCalculada;
+        if (temComissaoExplicita) {
+            comissaoCalculada = sumExpenses(despesasComissao);
+        } else if (cancelada) {
+            comissaoCalculada = BigDecimal.ZERO;
+        } else if (viagem.getValorComissaoManual() != null) {
+            comissaoCalculada = viagem.getValorComissaoManual();
+        } else {
+            comissaoCalculada = valorFrete.multiply(viagem.getComissao() == null ? new BigDecimal("15.00") : viagem.getComissao())
+                    .divide(CEM, 2, RoundingMode.HALF_UP);
+        }
         BigDecimal despesasSemComissao = sumExpenses(despesas.stream().filter(expense -> !isComissao(expense)).toList());
 
         ViagemRelatorioDTO dto = new ViagemRelatorioDTO(
@@ -319,6 +325,10 @@ public class RelatorioService {
 
     private boolean isComissao(DespesaDTO expense) {
         return "COMISSAO".equalsIgnoreCase(expense.getCategoria()) || inferCategory(expense.getNome()).equals("COMISSAO");
+    }
+
+    private boolean isCancelled(Viagem viagem) {
+        return "CANCELADA".equalsIgnoreCase(viagem.getStatus());
     }
 
     private String inferCategory(String name) {
